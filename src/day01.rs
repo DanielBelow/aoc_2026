@@ -14,9 +14,7 @@ pub fn part1(inp: &[isize]) -> isize {
 
     as_map
         .iter()
-        .sorted_unstable_by_key(|&(_, v)| v)
-        .rev()
-        .take(3)
+        .k_largest_by_key(3, |&(_, v)| v)
         .map(|(&k, _)| k)
         .product()
 }
@@ -27,8 +25,7 @@ pub fn part2(inp: &[isize]) -> isize {
 
     as_map
         .iter()
-        .sorted_unstable_by_key(|&(_, v)| v)
-        .take(3)
+        .k_smallest_by_key(3, |&(_, v)| v)
         .map(|(&k, _)| k)
         .product()
 }
@@ -63,13 +60,13 @@ mod tests {
     fn test_part1() {
         let data = generate(TEST_INPUT);
         let res = part1(&data);
-        assert_eq!(res, 186276);
+        assert_eq!(res, 186_276);
     }
 
     #[test]
     fn test_part2() {
         let data = generate(TEST_INPUT);
         let res = part2(&data);
-        assert_eq!(res, 193050);
+        assert_eq!(res, 193_050);
     }
 }
