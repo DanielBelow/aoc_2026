@@ -3,9 +3,9 @@ use std::cmp::Ordering;
 use aoc_runner_derive::aoc;
 use itertools::Itertools;
 
-const PATTERN: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
-
 fn get_distance(from: char, to: char) -> Option<usize> {
+    const PATTERN: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
+
     let from_idx = PATTERN.iter().position(|it| *it == from)?;
     let to_idx = PATTERN.iter().position(|it| *it == to)?;
 
@@ -38,24 +38,27 @@ pub fn part1(inp: &str) -> Option<usize> {
 
 #[aoc(day02, part2)]
 pub fn part2(inp: &str) -> Option<usize> {
-    let inp = inp
-        .chars()
-        .sorted_unstable_by(|&l, &r| {
-            if l == 'r' {
-                return Ordering::Greater;
-            } else if r == 'r' {
-                return Ordering::Less;
-            }
+    // priority characters (PATTERN.rotate_left(1).reverse())
+    const PRIORITIES: [char; 6] = ['r', 'v', 'b', 'g', 'y', 'o'];
 
-            let l_idx = PATTERN.iter().position(|it| *it == l);
-            let r_idx = PATTERN.iter().position(|it| *it == r);
+    let mut freqs = inp.chars().counts();
 
-            l_idx.cmp(&r_idx)
-        })
-        .rev()
-        .join("");
+    let mut result = 0;
 
-    sum_of_distances(&inp)
+    let mut cur_char = *PRIORITIES.iter().find(|it| freqs.contains_key(it))?;
+    while !freqs.is_empty() {
+        if let Some(next_best_char) = PRIORITIES.iter().find(|it| freqs.contains_key(*it)) {
+            result += get_distance(cur_char, *next_best_char)?;
+            cur_char = *next_best_char;
+        }
+
+        let occurrences = freqs.remove(&cur_char);
+
+        // each character transitions to itself (occurrences - 1) times
+        result += (occurrences.unwrap_or(1) - 1) * 6;
+    }
+
+    Some(result)
 }
 
 #[cfg(test)]
