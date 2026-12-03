@@ -4,6 +4,8 @@ use aoc_runner_derive::{aoc, aoc_generator};
 use itertools::{Itertools, iproduct};
 use pathfinding::matrix::Matrix;
 
+const SQUARE: Option<&char> = Some(&'#');
+
 #[aoc_generator(day03)]
 pub fn generate(s: &str) -> Matrix<char> {
     s.lines().map(|it| it.chars().collect_vec()).collect()
@@ -13,18 +15,21 @@ pub fn generate(s: &str) -> Matrix<char> {
 pub fn part1(inp: &Matrix<char>) -> usize {
     let mut result = 0;
 
-    for (x, y) in iproduct!(0..inp.rows - 1, 0..inp.columns - 1) {
+    for ((x, y), v) in inp.items() {
         // square has top-left corner corner [x, y], then the others are:
         // [x + N, y], [x, y + N], [x + N, y + N]
         // for N in 0 up to min(inp.rows - x, inp.columns - y)
-        if inp.get((x, y)) != Some(&'#') {
+        if *v != '#' {
             continue;
         }
 
-        for n in 1..(inp.rows - x).min(inp.columns - y) {
-            if inp.get((x + n, y)) == Some(&'#')
-                && inp.get((x, y + n)) == Some(&'#')
-                && inp.get((x + n, y + n)) == Some(&'#')
+        let bound = (inp.rows - x).min(inp.columns - y);
+        for n in 1..bound {
+            let points = [/*(x, y),*/ (x + n, y), (x, y + n), (x + n, y + n)];
+
+            if inp.get(points[0]) == SQUARE
+                && inp.get(points[1]) == SQUARE
+                && inp.get(points[2]) == SQUARE
             {
                 result += 1;
             }
@@ -40,30 +45,29 @@ pub fn part2(inp: &Matrix<char>) -> usize {
 
     let mut seen = HashSet::new();
 
-    for (x, y) in iproduct!(0..inp.rows - 1, 0..inp.columns - 1) {
+    for ((x, y), v) in inp.items() {
         // square has top-left corner corner [x, y], then the others are:
-        if inp.get((x, y)) != Some(&'#') {
+        if *v != '#' {
             continue;
         }
 
-        for (xn, yn) in iproduct!(0..inp.rows - x, 0..inp.columns - y) {
+        for (yn, xn) in iproduct!(0..inp.columns - y, 0..=(inp.rows - x).min(y)) {
             if xn == 0 && yn == 0 {
                 continue;
             }
 
-            if xn > y {
-                continue;
-            }
-
             // clockwise rotation
-            let mut points = vec![
+            let mut points = [
                 (x, y),
                 (x + xn, y + yn),
                 (x + xn + yn, y + yn - xn),
                 (x + yn, y - xn),
             ];
 
-            if points.iter().all(|&it| inp.get(it) == Some(&'#')) {
+            if inp.get(points[1]) == SQUARE
+                && inp.get(points[2]) == SQUARE
+                && inp.get(points[3]) == SQUARE
+            {
                 points.sort_unstable();
                 if seen.insert(points) {
                     result += 1;
