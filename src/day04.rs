@@ -6,19 +6,19 @@ pub fn generate(s: &str) -> Vec<String> {
     s.lines().map(std::string::ToString::to_string).collect()
 }
 
-fn min_required_sequence(insts: &str) -> usize {
+fn min_required_sequence(insts: &[u8]) -> usize {
     (1..=insts.len())
         .find(|&chunk_size| has_pattern_of_length(insts, chunk_size))
         .unwrap_or_default()
 }
 
-fn has_pattern_of_length(expected: &str, chunk_size: usize) -> bool {
+fn has_pattern_of_length(expected: &[u8], chunk_size: usize) -> bool {
     (0..chunk_size).all(|chunk| {
         expected
-            .chars()
+            .iter()
             .skip(chunk)
             .step_by(chunk_size)
-            .filter(|c| *c != '?')
+            .filter(|&&c| c != b'?')
             .unique()
             .count()
             <= 1
@@ -28,7 +28,7 @@ fn has_pattern_of_length(expected: &str, chunk_size: usize) -> bool {
 #[aoc(day04, part1)]
 pub fn part1(inp: &[String]) -> usize {
     inp.iter()
-        .fold(0usize, |acc, it| acc + min_required_sequence(it))
+        .fold(0usize, |acc, it| acc + min_required_sequence(it.as_bytes()))
 }
 
 #[aoc(day04, part2)]
@@ -38,7 +38,7 @@ pub fn part2(inp: &[String]) -> usize {
     assert!(!single_inst.contains(' '));
     assert!(!single_inst.contains('\n'));
 
-    min_required_sequence(&single_inst)
+    min_required_sequence(single_inst.as_bytes())
 }
 
 #[cfg(test)]
@@ -46,11 +46,11 @@ mod tests {
     use super::*;
 
     const TEST_INPUT_P1: &str = "rgbrgbrgbr\n\
-                              ?rv\n\
-                              ??bg?v??\n\
-                              ??b?????\n\
-                              o??v???y\n\
-                              ???";
+                                 ?rv\n\
+                                 ??bg?v??\n\
+                                 ??b?????\n\
+                                 o??v???y\n\
+                                 ???";
 
     const TEST_INPUT_P2: &str = "rro??\n\
                                  ?g\n\
