@@ -57,36 +57,44 @@ fn get_all_nodes(conns: &[LightConnection]) -> Vec<u64> {
         .collect_vec()
 }
 
-fn find_adjacent_corners(corners: &[u64], conns: &[LightConnection]) -> [Vec<u64>; 4] {
-    let start_node = corners[0];
+fn find_adjacent_corners(mut corners: Vec<u64>, conns: &[LightConnection]) -> [Vec<u64>; 4] {
+    let start_node = corners.remove(0);
 
     let ab = pathfinding::prelude::bfs(
         &start_node,
         |n| get_successors(*n, conns),
-        |n| *n != start_node && get_successors(*n, conns).len() == 2,
+        |n| corners.contains(n) && get_successors(*n, conns).len() == 2,
     )
     .expect("exists");
+
+    corners.retain(|c| *c != ab[ab.len() - 1]);
 
     let ac = pathfinding::prelude::bfs(
         &start_node,
         |n| get_successors(*n, conns),
-        |n| *n != start_node && Some(n) != ab.last() && get_successors(*n, conns).len() == 2,
+        |n| corners.contains(n) && get_successors(*n, conns).len() == 2,
     )
     .expect("exists");
+
+    corners.retain(|c| *c != ac[ac.len() - 1]);
 
     let bd = pathfinding::prelude::bfs(
         ab.last().expect("exists"),
         |n| get_successors(*n, conns),
-        |n| *n != start_node && Some(n) != ab.last() && get_successors(*n, conns).len() == 2,
+        |n| corners.contains(n) && get_successors(*n, conns).len() == 2,
     )
     .expect("exists");
 
     let cd = pathfinding::prelude::bfs(
         ac.last().expect("exists"),
         |n| get_successors(*n, conns),
-        |n| *n != start_node && Some(n) != ac.last() && get_successors(*n, conns).len() == 2,
+        |n| corners.contains(n) && get_successors(*n, conns).len() == 2,
     )
     .expect("exists");
+
+    corners.retain(|c| *c != bd[bd.len() - 1]);
+
+    assert_eq!(corners.as_slice(), []);
 
     [ab, ac, bd, cd]
 }
@@ -105,12 +113,14 @@ fn build_grid(conns: &[LightConnection]) -> Matrix<u64> {
         .map(|(c, _)| *c)
         .collect_vec();
 
-    let [ab, ac, bd, cd] = find_adjacent_corners(&corners, conns);
+    let first_corner = corners[0];
+
+    let [ab, ac, bd, cd] = find_adjacent_corners(corners, conns);
 
     let mut matrix = Matrix::new_square(matrix_size, 0);
 
     // edge paths
-    matrix[(0, 0)] = corners[0];
+    matrix[(0, 0)] = first_corner;
     for r in 1..matrix_size {
         matrix[(0, r)] = ab[r];
     }
